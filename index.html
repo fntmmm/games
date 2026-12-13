@@ -5818,8 +5818,20 @@ function leaveHall() {
 }
 /* when you die, the game sends you off to a page in a new tab. (window.open is taken, this file has its own open(), so a link is clicked
    instead; if the browser blocks the new tab, the same link waits on the end screen.) */
+let helpSent = false, helpArmed = false;
+function sendToHelp() { if (helpSent) return; helpSent = true; try { $('endlink').querySelector('a').click(); } catch (e) {} }
 function leaveForHelp() {
-  const a = $('endlink').querySelector('a'); try { a.click(); } catch (e) {}
+  helpSent = false; let went = false; const seen = () => { if (document.hidden) went = true; };
+  document.addEventListener('visibilitychange', seen);
+  sendToHelp();
+  /* phones refuse a new tab that no tap asked for: if this page never went to the background, the first tap on the end screen opens it instead */
+  setTimeout(() => {
+    document.removeEventListener('visibilitychange', seen);
+    if (went || state !== 'dead') return;
+    helpSent = false;
+    const tap = () => { if (state === 'dead') sendToHelp(); for (const ev of ['pointerup', 'touchend', 'click']) document.removeEventListener(ev, tap, true); };
+    for (const ev of ['pointerup', 'touchend', 'click']) document.addEventListener(ev, tap, true);
+  }, 900);
 }
 function die() {
   state = 'dying'; clearTimeout(typing); Voice.hush(); Songs.stop(); $('dlg').classList.add('hide'); soul = 0; play('bell', .9, .7); play('boom', .8, .8);
