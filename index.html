@@ -31,6 +31,7 @@ html.ownptr,html.ownptr *{cursor:none!important}       /* pointer.js draws one o
 .paper{background:#cbb486 var(--tex_paper_jpg);border:10px solid #3a2414;border-image:var(--tex_darkwood_jpg) 40 round;box-shadow:0 0 0 2px #120903,0 10px 26px #000d,inset 0 0 0 2px #1d0f05,inset 0 0 34px #3a1f0699}
 .paper::before{content:'';position:absolute;inset:-8px;pointer-events:none;background:radial-gradient(circle at 3px 3px,#e8d9b0 0 1px,#6b5a3c 2px,#140c05 3.5px,#0000 4px) 0 0/calc(100% - 6px) calc(100% - 6px)}
 .plank{font-family:'IM Fell English SC',Georgia,serif;font-size:18px;color:#f4e6c2;text-shadow:0 2px 1px #000,0 0 3px #000;background:#4b321d var(--tex_planks_jpg) center/220px;border:2px solid #140a03;border-radius:3px 5px 2px 6px;padding:6px 18px 7px;cursor:pointer;box-shadow:inset 0 0 0 1px #c9a86a55,inset 0 -10px 14px #0008,0 4px 6px #000a}
+a.plank{display:inline-block;text-decoration:none;cursor:pointer}
 .plank:hover,.plank:focus-visible{filter:brightness(1.35);outline:2px solid #e3c178;outline-offset:1px}
 .plank:active{transform:translateY(2px)}
 .tag{position:absolute;font-family:'IM Fell English SC',Georgia,serif;color:#f4e6c2;text-shadow:0 2px 1px #000;background:#3a2414 var(--tex_darkwood_jpg) center/200px;border:2px solid #120903;border-radius:4px 2px 5px 3px;padding:1px 14px 3px;box-shadow:inset 0 0 0 1px #c9a86a66,0 4px 6px #000a;white-space:nowrap}
@@ -254,8 +255,7 @@ html.ownptr,html.ownptr *{cursor:none!important}       /* pointer.js draws one o
     <h2>You Died</h2>
     <p>You stayed for the whole Christmas story.<br>There’s a stocking by the fire with your name on it.</p>
     <p id="endsongs"></p>
-    <p id="endlink" class="hide"><a href="https://dontgethelp.org/" target="_blank" rel="noopener" style="color:inherit">Open dontgethelp.org</a></p>
-    <button id="again" class="plank">Wake up again</button>
+    <a id="again" class="plank" href="https://dontgethelp.org/" target="_blank" rel="noopener" role="button">Wake up again</a>
   </div>
 </div>
 </div>
@@ -5818,20 +5818,14 @@ function leaveHall() {
 }
 /* when you die, the game sends you off to a page in a new tab. (window.open is taken, this file has its own open(), so a link is clicked
    instead; if the browser blocks the new tab, the same link waits on the end screen.) */
-let helpSent = false, helpArmed = false;
-function sendToHelp() { if (helpSent) return; helpSent = true; try { $('endlink').querySelector('a').click(); } catch (e) {} }
+/* "Wake up again" is a real link to the page (opens in a new tab) that also restarts the game: a tap on a real link is the one thing phones always allow.
+   On desktop the game also tries to open the tab by itself when you die. */
+const HELP = 'https://dontgethelp.org/';
 function leaveForHelp() {
-  helpSent = false; let went = false; const seen = () => { if (document.hidden) went = true; };
-  document.addEventListener('visibilitychange', seen);
-  sendToHelp();
-  /* phones refuse a new tab that no tap asked for: if this page never went to the background, the first tap on the end screen opens it instead */
-  setTimeout(() => {
-    document.removeEventListener('visibilitychange', seen);
-    if (went || state !== 'dead') return;
-    helpSent = false;
-    const tap = () => { if (state === 'dead') sendToHelp(); for (const ev of ['pointerup', 'touchend', 'click']) document.removeEventListener(ev, tap, true); };
-    for (const ev of ['pointerup', 'touchend', 'click']) document.addEventListener(ev, tap, true);
-  }, 900);
+  const btn = $('again');
+  if (matchMedia('(pointer: coarse)').matches) { btn.href = HELP; btn.target = '_blank'; return; }   // phones: the button itself is the link
+  btn.removeAttribute('href'); btn.removeAttribute('target');                                         // desktop: it opens by itself, so the button only restarts
+  const a = document.createElement('a'); a.href = HELP; a.target = '_blank'; a.rel = 'noopener'; a.click();
 }
 function die() {
   state = 'dying'; clearTimeout(typing); Voice.hush(); Songs.stop(); $('dlg').classList.add('hide'); soul = 0; play('bell', .9, .7); play('boom', .8, .8);
